@@ -1,0 +1,17 @@
+# secrets — never commit actual env files
+.env
+.env.*
+!.env.example
+
+# deps & builds
+node_modules/
+dist/
+build/
+.venv/
+coverage/
+
+# run artifacts
+*.log
+__pycache__/
+.pytest_cache/
+.DS_Store
