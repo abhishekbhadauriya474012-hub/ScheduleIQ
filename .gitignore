@@ -9,6 +9,7 @@ dist/
 build/
 .venv/
 coverage/
+.uploads/
 
 # run artifacts
 *.log
