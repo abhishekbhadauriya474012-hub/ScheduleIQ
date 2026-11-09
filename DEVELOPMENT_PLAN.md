@@ -39,10 +39,11 @@ Phase 3  Metrics engine — HARD BLOCKED until the client's approved formula tab
    3.3 Persist metrics JSONB keyed by metrics_version, with upload_id (dep 3.1)
 
 Phase 4  Frontend
-   4.1 Auth pages + token handling                            (dep 1.2)
-   4.2 Project CRUD screens                                   (dep 1.2)
-   4.3 Upload screen with validation error display            (dep 2.1)
-   4.4 Dashboard per client's approved prototype              (dep 0.3, 3.3)
+   4.1 Auth pages + token handling                            ✅ done in Phase 3 (see PROJECT_STATUS)
+   4.2 Project CRUD screens                                   ✅ done in Phase 3 (backend half was Phase 2)
+   4.3 Upload screen with validation error display            ✅ done in Phase 3
+   4.4 Dashboard per client's approved prototype              ⏸ pending 0.3 — skeleton exists with honest
+       empty states; no metrics render until the formula table arrives
 
 Phase 5  AI summaries
    5.1 FastAPI service: metrics-in → summary-out via Gemini with structured JSON output;

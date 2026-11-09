@@ -189,6 +189,7 @@ CI (Phase 1.3) runs all of the above on every push; P6 parser tests run only aga
 - **Uploads on S3**: private bucket, Block Public Access on, SSE encryption, per-object keys under the owning project/upload UUID; access only through backend task role.
 - **Database backups**: RDS automated backups, 7-day retention + point-in-time recovery; manual snapshot before any migration; restore drill before go-live, not after an incident.
 - **Production configuration**: `NODE_ENV=production`, structured logs, no stack traces to clients, `/health` checks on both services for ALB/deploys, separate staging/prod secrets.
+- **JWT storage (current, documented)**: the web app keeps the access token in `localStorage`. Implication: any successful XSS in the page would exfiltrate the token. Mitigations in place: React output-escaping everywhere (never `dangerouslySetInnerHTML`), no third-party scripts. Required before production: a CSP header and dependency hygiene. **Future security improvement (recorded)**: migrate auth to `HttpOnly` + `Secure` + `SameSite` cookies with CSRF protection — needs backend support and will land with the auth-requirements decision.
 
 ## 12. Open client inputs blocking design
 
