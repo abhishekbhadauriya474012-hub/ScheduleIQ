@@ -1,21 +1,27 @@
 import { Router } from "express";
 import multer from "multer";
 import { pool } from "../db/pool";
-import { requireAuth } from "../middleware/auth";
+import { requireCompanyContext } from "../middleware/auth";
 import { enqueue } from "../lib/jobs";
+import { CPM_ENGINE_VERSION, computeUploadCpm, computeConfiguredMetrics, METRICS_LIMITATIONS } from "../lib/metrics";
 import { removeStored, safeStoredKey, uploadRoot } from "../lib/storage";
+import { EntitlementError, assertCompanyWritable, assertWithinLimit, getEntitlements, lockCompany } from "../lib/entitlements";
 
 type Wrapped = (req: any, res: any, next: any) => Promise<unknown> | unknown;
 const wrap = (fn: (req: any, res: any, next?: any) => Promise<unknown> | unknown): Wrapped =>
-  (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+  (req, res, next) =>
+    Promise.resolve(fn(req, res, next)).catch((e) => {
+      if (e instanceof EntitlementError) return res.status(e.status).json({ errors: [{ field: e.field, message: e.message }] });
+      next(e);
+    });
 const ALLOWED = new Set(["xer", "xml"]);
 const badReq = (res: any, field: string, message: string, status = 400) =>
   res.status(status).json({ errors: [{ field, message }] });
 
-// Common rule: every row is checked against the owner via project join —
-// cross-account access is a plain 404 (no existence leak).
+// Common rule: every row is checked against the caller's ACTIVE company via
+// the project join — cross-company access is a plain 404 (no existence leak).
 async function ownedProject(req: any): Promise<string | null> {
-  const { rows } = await pool.query(`SELECT id FROM projects WHERE id=$1 AND user_id=$2`, [req.params.id, (req as any).userId]);
+  const { rows } = await pool.query(`SELECT id FROM projects WHERE id=$1 AND company_id=$2`, [req.params.id, (req as any).companyId]);
   return rows[0]?.id ?? null;
 }
 
@@ -23,27 +29,29 @@ async function ownedUpload(req: any): Promise<Record<string, any> | null> {
   const { rows } = await pool.query(
     `SELECT u.id, u.filename, u.size_bytes, u.ext, u.status, u.error_log, u.created_at
      FROM uploads u JOIN projects p ON p.id = u.project_id
-     WHERE u.id=$1 AND p.user_id=$2`,
-    [req.params.id, (req as any).userId],
+     WHERE u.id=$1 AND p.company_id=$2`,
+    [req.params.id, (req as any).companyId],
   );
   return rows[0] ?? null;
 }
 
 // Scoped to /api/projects (in app.ts)
 export const projectUploadsRouter = Router();
-projectUploadsRouter.use(requireAuth);
+projectUploadsRouter.use(requireCompanyContext);
 
 projectUploadsRouter.post(
   "/:id/uploads",
   wrap(async (req, res) => {
     if (!(await ownedProject(req))) return badReq(res, "project", "not found", 404);
-    // shortcut: content validation (magic bytes / header check) lands with the
-    // real parsers; today we enforce extension, emptiness, and size only
+    // Trial/subscription enforcement happens before any byte is stored.
+    await assertCompanyWritable((req as any).companyId, (req as any).userId);
     const maxBytes = Number(process.env.UPLOAD_MAX_MB ?? 50) * 1024 * 1024;
     const storedKey = safeStoredKey((req as any).userId);
 
     const uploader = multer({
       storage: multer.diskStorage({ destination: uploadRoot(), filename: (_r, _f, cb) => cb(null, storedKey) }),
+      // per-file size cap only; plan storage/limits are re-checked inside the
+      // locked transaction below (race-free against concurrent uploads)
       limits: { fileSize: maxBytes, files: 1 },
       fileFilter: (_r, file, cb) => {
         const ext = /\.([a-z0-9]+)$/i.exec(file.originalname)?.[1]?.toLowerCase();
@@ -61,7 +69,7 @@ projectUploadsRouter.post(
           err.message === "unsupported-extension"
             ? `unsupported file type — allowed: ${[...ALLOWED].map((e) => "." + e).join(", ")}`
             : err.code === "LIMIT_FILE_SIZE"
-              ? `file exceeds the ${process.env.UPLOAD_MAX_MB ?? 50} MB limit`
+              ? "file exceeds the remaining storage or size limit for your plan"
               : "upload rejected",
           400,
         );
@@ -72,11 +80,23 @@ projectUploadsRouter.post(
         return badReq(res, "file", "empty files are not accepted");
       }
 
+      const companyId = (req as any).companyId as string;
       const client = await pool.connect();
       try {
-        // File row + parse job commit atomically: a stored file always has
-        // exactly one job, enqueued only after this commit.
+        // File row + parse job commit atomically, under the company lock:
+        // monthly-upload and storage limits are re-checked here so concurrent
+        // uploads cannot exceed the plan. A stored file always has exactly one
+        // job, enqueued only after this commit.
         await client.query("BEGIN");
+        await lockCompany(client, companyId);
+        const ent = await getEntitlements(companyId, (req as any).userId);
+        assertWithinLimit(ent, "monthly_uploads", ent.usage.monthly_uploads + 1);
+        const storageLimitBytes = (ent.limits.storage_mb ?? 0) * 1024 * 1024;
+        if (storageLimitBytes > 0 && ent.usage.storage_bytes + file.size > storageLimitBytes) {
+          await client.query("ROLLBACK");
+          await removeStored(storedKey);
+          return badReq(res, "file", `plan storage limit reached (${ent.limits.storage_mb} MB) — upgrade to continue`, 403);
+        }
         const { rows } = await client.query(
           `INSERT INTO uploads (project_id, filename, stored_key, size_bytes, ext)
            VALUES ($1, $2, $3, $4, $5)
@@ -112,7 +132,7 @@ projectUploadsRouter.get(
 
 // Scoped to /api/uploads (in app.ts)
 export const uploadRouter = Router();
-uploadRouter.use(requireAuth);
+uploadRouter.use(requireCompanyContext);
 
 uploadRouter.get(
   "/:id",
@@ -132,6 +152,36 @@ uploadRouter.get(
     if (upload.status === "parse_failed")
       return res.status(422).json({ status: upload.status, error_log: upload.error_log });
     if (upload.status !== "parsed") return res.status(409).json({ status: upload.status });
-    res.status(409).json({ status: "parsed" }); // metrics land with the engine (Phase 3)
+    // CPM and dynamic configured formula metrics. If no formula versions are
+    // published for this company/global template, metrics remains null.
+    const [result, configured] = await Promise.all([
+      computeUploadCpm(upload.id),
+      computeConfiguredMetrics(upload.id),
+    ]);
+    res.json({
+      status: upload.status,
+      engine_version: CPM_ENGINE_VERSION,
+      cpm: {
+        ok: result.ok,
+        project_finish_hours: result.projectFinish,
+        issues: result.issues,
+        excluded: result.excluded,
+        activities: result.activities
+          ? result.activities.map((a) => ({
+              id: a.id,
+              duration_hours: a.durationHours,
+              early_start: a.earlyStart,
+              early_finish: a.earlyFinish,
+              late_start: a.lateStart,
+              late_finish: a.lateFinish,
+              total_float: a.totalFloat,
+              free_float: a.freeFloat,
+              is_critical: a.isCritical,
+            }))
+          : null,
+      },
+      metrics: configured.length ? configured : null,
+      limitations: METRICS_LIMITATIONS,
+    });
   }),
 );

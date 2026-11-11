@@ -5,6 +5,12 @@ import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { Projects } from "./pages/Projects";
 import { ProjectDetail } from "./pages/ProjectDetail";
+import { AdminMetrics } from "./pages/AdminMetrics";
+import { AdminMetricDetail } from "./pages/AdminMetricDetail";
+import { AdminRoute, PlatformRoute } from "./components/AdminRoute";
+import { CompanySettings } from "./pages/CompanySettings";
+import { CompanySubscription } from "./pages/CompanySubscription";
+import { PlatformAdmin } from "./pages/PlatformAdmin";
 
 export function App() {
   return (
@@ -26,6 +32,46 @@ export function App() {
             <ProtectedRoute>
               <ProjectDetail />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/metrics"
+          element={
+            <AdminRoute>
+              <AdminMetrics />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/metrics/:id"
+          element={
+            <AdminRoute>
+              <AdminMetricDetail />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/company"
+          element={
+            <ProtectedRoute>
+              <CompanySettings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/company/subscription"
+          element={
+            <ProtectedRoute>
+              <CompanySubscription />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/platform"
+          element={
+            <PlatformRoute>
+              <PlatformAdmin />
+            </PlatformRoute>
           }
         />
       </Route>

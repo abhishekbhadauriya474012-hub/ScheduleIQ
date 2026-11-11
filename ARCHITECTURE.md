@@ -167,6 +167,13 @@ The summary supplies narrative; every number comes from the metrics payload *str
 - **Determinism**: same parsed schedule + same `metrics_version` → byte-identical metrics JSON. No timestamps, randomness, or environment data inside the computation. Tests assert recomputation equality.
 - Formula changes bump `metrics_version`; old results stay queryable under their version.
 
+### 9.1 CPM scheduling engine (Phase 5)
+
+- `api/src/lib/cpm.ts` implements the deterministic subset: FS/SS/FF/SF relationships, positive/negative hour lags, forward/backward passes, ES/EF/LS/LF, total/free float, critical identification, cycle detection. **Continuous-hours model** — early/late dates are network times, not calendar dates.
+- Canonical model v2 additively captures, WITHOUT applying: XER `CALENDAR` definitions (`clndr_data` is proprietary and never parsed), activity calendar references, raw constraint type/date, declared remaining duration. Each capture is surfaced per upload as a structured issue (`calendars_not_applied`, `constraints_not_applied`, `progress_not_applied`, `data_date_not_applied`) derived from that upload's data.
+- Full semantics, assumptions, and the required P6 reference cases: **docs/P6_COMPATIBILITY_SPEC.md**. No P6 parity is claimed.
+- Business metrics remain null: blocked on the client formula table; the CPM engine does not invent any metric definitions.
+
 ## 10. Testing strategy
 
 | Layer | Coverage |

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { pool } from "./db/pool";
 import { claimJob, finishJob, reclaimStale, PermanentError } from "./lib/jobs";
 import { handleParseUpload } from "./lib/handleParseUpload";
+import { log } from "./lib/logger";
 
 const HANDLERS: Record<string, (payload: { uploadId: string }) => Promise<void>> = {
   parse_upload: handleParseUpload,
@@ -10,10 +11,21 @@ const HANDLERS: Record<string, (payload: { uploadId: string }) => Promise<void>>
 async function tick(): Promise<boolean> {
   const job = await claimJob();
   if (!job) return false;
+  const handler = HANDLERS[job.type];
+  if (!handler) {
+    // an unknown job type must never be marked done — that would silently
+    // drop work; fail it permanently so it shows up in the jobs table
+    log.error("no handler for job type", { type: job.type, jobId: job.id });
+    await finishJob(job, false, `no handler for job type '${job.type}'`, true);
+    return true;
+  }
   try {
-    await HANDLERS[job.type]?.(job.payload);
+    await handler(job.payload);
     await finishJob(job, true);
+    log.info("job processed", { type: job.type, jobId: job.id });
   } catch (e: any) {
+    // log the error server-side only; job error text lands in jobs.last_error
+    log.warn("job failed", { type: job.type, jobId: job.id, attempt: job.attempts, error: String(e?.message ?? e) });
     await finishJob(job, false, String(e), e instanceof PermanentError);
   }
   return true;
@@ -34,7 +46,7 @@ if (invokedDirectly) {
     try {
       await runOnce();
     } catch (e) {
-      console.error("worker tick failed:", e);
+      log.error("worker tick failed", { error: String((e as Error)?.message ?? e) });
     }
   }, 1_000);
   process.stdout.write("worker polling every 1s\n");

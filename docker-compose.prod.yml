@@ -1,0 +1,84 @@
+# Phase 8: production/staging topology. Secrets come from the environment or a
+# deployment secret store — NEVER committed. Generate JWT_SECRET with
+# `openssl rand -hex 32` (>= 32 chars; the API refuses to start otherwise).
+#
+# Usage:
+#   export $(cat .env.production | xargs)   # or use your platform's secrets
+#   docker compose -f docker-compose.prod.yml up -d --scale api=2
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-scheduleiq}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # no persistent data needed: rate-limit counters are ephemeral by design
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  migration:
+    build: ./api
+    restart: "no"
+    command: ["npx", "tsx", "src/db/migrate.ts"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: ${CORS_ORIGIN:?set CORS_ORIGIN}
+      UPLOAD_DIR: /app/.uploads
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      SESSION_ENVELOPE_KEY: ${SESSION_ENVELOPE_KEY:-}
+      SESSION_ENVELOPE_ACTIVE_KID: ${SESSION_ENVELOPE_ACTIVE_KID:-v1}
+      SESSION_ENVELOPE_KEYS: ${SESSION_ENVELOPE_KEYS:-}
+    volumes: [uploads:/app/.uploads]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migration: { condition: service_completed_successfully }
+
+  worker:
+    build: ./api
+    restart: unless-stopped
+    command: ["npx", "tsx", "src/worker.ts"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
+      UPLOAD_DIR: /app/.uploads
+    volumes: [uploads:/app/.uploads]
+    depends_on:
+      db: { condition: service_healthy }
+      migration: { condition: service_completed_successfully }
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports: ["80:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  uploads:

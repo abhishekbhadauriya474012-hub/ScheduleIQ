@@ -5,8 +5,9 @@ import { createServer } from "../app";
 const app = createServer();
 
 describe("smoke", () => {
-  it("GET /health", async () => {
+  it("GET /health and GET /api/health", async () => {
     expect((await request(app).get("/health")).body).toEqual({ ok: true });
+    expect((await request(app).get("/api/health")).body).toEqual({ ok: true });
   });
 
   it("rejects malformed register bodies before touching the DB", async () => {

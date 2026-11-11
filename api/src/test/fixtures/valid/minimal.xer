@@ -1,0 +1,20 @@
+ERMHDR	19.12	2026-01-01	Project	fixture	ScheduleIQ	SyntheticFixture	19.12	USD	English
+	%T	CURRTYPE
+	%F	curr_id	curr_symbol
+	%R		
+	%T	CALENDAR
+	%F	clndr_id	clndr_type	clndr_name
+	%R	1	Normal	Standard 5×8h · 标准日历
+	%T	PROJECT
+	%F	proj_id	proj_short_name	proj_name	plan_start_date	last_recalc_date
+	%R	1001	SYN-MINI	Minimal Synthetic · 最小合成样例	2026-01-05 08:00	2026-06-01 08:00
+	%T	PROJWBS
+	%F	wbs_id	parent_wbs_id	wbs_name	proj_id	obs_id	proj_node_flag
+	%R	2100		Minimal node	1001		Y
+	%T	TASK
+	%F	task_id	task_code	task_name	task_type	status_code	phys_complete_pct	wbs_id	proj_id	target_start_date	target_end_date	target_drtn_hr_cnt
+	%R	3101	MI101	Minimal task · 最小任务	TT_Task	TK_Complete	100.0	2100	1001	2026-01-05 08:00	2026-01-06 08:00	16
+	%R	3102	MI102	Minimal finish milestone	TT_Mile	TK_NotStart		2100	1001	2026-01-06 08:00	2026-01-06 08:00	0
+	%T	TASKPRED
+	%F	task_pred_id	task_id	pred_task_id	pred_type	lag_hr_cnt
+	%R	4001	3102	3101	PR_FS	0

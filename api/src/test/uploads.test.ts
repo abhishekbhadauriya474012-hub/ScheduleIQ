@@ -1,3 +1,4 @@
+import { bearer, loginBearer } from "./helpers";
 import "dotenv/config";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -15,7 +16,9 @@ const password = "correct horse battery";
 async function user(): Promise<string> {
   const email = `t-${Date.now()}-${Math.random().toString(16).slice(2)}@test.dev`;
   await request(app).post("/api/auth/register").send({ email, password });
-  return (await request(app).post("/api/auth/login").send({ email, password })).body.token;
+  const token = await loginBearer(app, email, password);
+  await request(app).post("/api/companies").set({ authorization: `Bearer ${token}` }).send({ name: "Test Co" });
+  return token;
 }
 const auth = (token: string) => ({ authorization: `Bearer ${token}` });
 
@@ -25,6 +28,8 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), "scheduleiq-"));
 beforeAll(async () => {
   // dev DB only: drop artifacts from earlier test runs (jobs have no FK cascade)
   await pool.query(`DELETE FROM jobs`);
+  // companies own the users' workspaces — delete them before their owners
+  await pool.query(`DELETE FROM companies WHERE created_by IN (SELECT id FROM users WHERE email LIKE 't-%@test.dev')`);
   await pool.query(`DELETE FROM users WHERE email LIKE 't-%@test.dev'`);
 });
 const xerFile = path.join(tmp, "sample.xer");
@@ -75,12 +80,13 @@ suite("uploads", () => {
     expect(rows[0].n).toBe(1);
   });
 
-  it("worker processing marks no-parser uploads honestly as parse_failed", async () => {
+  it("worker marks unparseable uploads honestly as parse_failed with structured errors", async () => {
     const { runOnce } = await import("../worker");
     expect(await runOnce()).toBe(1);
     const r = await request(app).get(`/api/uploads/${uploadId}/metrics`).set(auth(token));
     expect(r.status).toBe(422);
-    expect(r.body.error_log.errors[0].message).toMatch(/No parser implemented/);
+    expect(r.body.error_log.errors[0].code).toBe("invalid_header");
+    expect(r.body.error_log.errors[0].message).toMatch(/ERMHDR/);
   });
 
   it("hides other users' uploads (404, no existence leak)", async () => {

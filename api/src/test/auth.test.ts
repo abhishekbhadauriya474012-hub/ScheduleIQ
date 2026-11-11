@@ -1,3 +1,4 @@
+import { bearer, loginBearer } from "./helpers";
 import "dotenv/config";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
@@ -25,11 +26,12 @@ suite("auth (integration)", () => {
     expect((await request(app).post("/api/auth/login").send({ email, password: "wrong wrong wrong!" })).status).toBe(401);
   });
 
-  it("logs in and returns a usable token", async () => {
+  it("logs in and establishes a cookie session (no token in the body)", async () => {
     const r = await request(app).post("/api/auth/login").send({ email, password });
     expect(r.status).toBe(200);
-    token = r.body.token;
-    expect(token.split(".").length).toBe(3);
+    expect(r.body.userId).toBeTruthy();
+    expect(r.body.token).toBeUndefined(); // JWT must never reach JS
+    token = bearer(r.body.userId);
   });
 
   it("protected routes reject missing tokens", async () => {

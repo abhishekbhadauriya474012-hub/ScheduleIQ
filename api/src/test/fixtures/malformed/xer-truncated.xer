@@ -1,0 +1,32 @@
+ERMHDR	19.12	2026-01-01	Project	fixture	ScheduleIQ	SyntheticFixture	19.12	USD	English
+	%T	CURRTYPE
+	%F	curr_id	curr_symbol
+	%R		
+	%T	CALENDAR
+	%F	clndr_id	clndr_type	clndr_name	day_hr_cnt	default_flag	base_clndr_id	clndr_data
+	%R	1	Normal	Standard 5×8h · 标准日历	8	Y		ENCODED:BLOB:NOT:PARSED
+	%T	PROJECT
+	%F	proj_id	proj_short_name	proj_name	plan_start_date	last_recalc_date
+	%R	1001	SYN-2026-A	Synthetic Bridge & Metro Programme · 桥梁工程	2026-01-05 08:00	2026-06-01 08:00
+	%T	PROJWBS
+	%F	wbs_id	proj_id	obs_id	parent_wbs_id	wbs_name	proj_node_flag
+	%R	2001	1001			Synthetic Programme · 综合项目	Y
+	%R	2002	1001		2001	Civil works · 土建工程	N
+	%R	2003	1001		2001	Systems · 系统集成	N
+	%R	2004	1001		2001	Commissioning · 调试	N
+	%R	2005	1001		2002	Foundations · 基础	N
+	%R	2006	1001		2002	Superstructure · 上部结构	N
+	%R	2007	1001		2003	Traction power · 牵引供电	N
+	%R	2008	1001		2003		N
+	%T	TASK
+	%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	status_code	target_start_date	target_end_date	actual_start_date	actual_end_date	target_drtn_hr_cnt	cstr_type	cstr_date	remain_drtn_hr_cnt
+	%R	3001	1001	2005	1	SYNT3001	Piling start survey · 放线	TT_Task	TK_Complete	2026-01-06 08:00	2026-01-06 10:00	2026-01-06 08:00	2026-01-06 10:00	16			0
+	%R	3002	1001	2005	1	SYNT3002	Excavation · 开挖	TT_Task	TK_Complete	2026-01-07 08:00	2026-01-07 11:00	2026-01-07 08:00	2026-01-07 11:00	24			0
+	%R	3003	1001	2005	1	SYNT3003	Foundation concrete · 基础混凝土	TT_Task	TK_Complete	2026-01-08 08:00	2026-01-08 12:00	2026-01-08 08:00	2026-01-08 12:00	32			0
+	%R	3004	1001	2005	1	SYNT3004	Pier reinforcement · 桥墩钢筋	TT_Task	TK_Complete	2026-01-09 08:00	2026-01-09 13:00	2026-01-09 08:00	2026-01-09 13:00	40			0
+	%R	3005	1001	2005	1	SYNT3005	Pier pour zone A · 浇筑 A 区	TT_Task	TK_Complete	2026-01-06 08:00	2026-01-06 10:00	2026-01-06 08:00	2026-01-06 10:00	16			0
+	%R	3006	1001	2006	1	SYNT3006	Deck falsework · 支架搭设	TT_Task	TK_Complete	2026-01-07 08:00	2026-01-07 11:00	2026-01-07 08:00	2026-01-07 11:00	24			0
+	%R	3007	1001	2006	1	SYNT3007	Notice to proceed · 开工令	TT_Mile	TK_Complete	2026-01-08 08:00	2026-01-08 08:00	2026-01-08 08:00		0			0
+	%R	3008	1001	2006	1	SYNT3008	Bearing installation · 支座安装	TT_Task	TK_Complete	2026-01-09 08:00	2026-01-09 13:00	2026-01-09 08:00	2026-01-09 13:00	40			0
+	%R	3009	1001	2006	1	SYNT3009	Deck girder delivery · 运梁到位	TT_Task	TK_Complete	2026-01-06 08:00	2026-01-06 10:00	2026-01-06 08:00	2026-01-06 10:00	16			0
+	%R	3010	1001	2006		SYNT3010	Girder erection · 架梁	TT_Task	TK_Complete	2026-01-07 08:00	2026-01-07 11:00	2026-01-07 08:00	2026-01-07 11:00	24			0

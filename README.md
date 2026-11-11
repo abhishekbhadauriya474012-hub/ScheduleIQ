@@ -8,8 +8,8 @@ Construction schedule analytics platform: upload Primavera P6 schedules, get det
 
 1. Secure login.
 2. Create and manage projects.
-3. Upload P6 schedule files (`.xer`, `.xml`) — validated, with per-row parse errors surfaced. *(Planned — not yet implemented or tested.)*
-4. Deterministic metrics engine: every number is computed by backend code. We never invent formulas; formulas come from the client's approved metrics table.
+3. Upload P6 schedule files (`.xer`, `.xml`) — validated, with per-row parse errors surfaced. Implemented for a documented feature subset; **not validated against real Primavera P6 exports** (see `docs/P6_COMPATIBILITY_SPEC.md`).
+4. Deterministic metrics engine: every number is computed by backend code. We never invent formulas; formulas come from the client's approved metrics table. A deterministic CPM engine (FS/SS/FF/SF, lags, floats, critical path — continuous hours, calendars/constraints captured but not applied) runs per upload.
 5. Interactive dashboard of those metrics.
 6. AI summaries via Google Gemini — generated only from the backend-computed metrics; the model is never allowed to supply numbers.
 

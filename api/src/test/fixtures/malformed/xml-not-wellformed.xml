@@ -1,0 +1,637 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<APM xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects">
+    <Project>
+        <ObjectId>1001</ObjectId>
+        <Id>SYN-2026-A</Id>
+        <Name>Synthetic Bridge &amp; Metro Programme · 桥梁工程</Name>
+        <PlannedStartDate>2026-01-05T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-12-20T17:00:00</PlannedFinishDate>
+        <DataDate>2026-06-01T08:00:00</DataDate>
+    </Project>
+    <WBS>
+        <ObjectId>2001</ObjectId>
+        <Code>SYN.1</Code>
+        <Name>Synthetic Programme · 综合项目</Name>
+    </WBS>
+    <WBS>
+        <ObjectId>2002</ObjectId>
+        <Code>SYN.1.1</Code>
+        <Name>Civil works · 土建工程</Name>
+        <ParentObjectId>2001</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2003</ObjectId>
+        <Code>SYN.1.2</Code>
+        <Name>Systems · 系统集成</Name>
+        <ParentObjectId>2001</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2004</ObjectId>
+        <Code>SYN.1.3</Code>
+        <Name>Commissioning · 调试</Name>
+        <ParentObjectId>2001</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2005</ObjectId>
+        <Code>SYN.1.1.1</Code>
+        <Name>Foundations · 基础</Name>
+        <ParentObjectId>2002</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2006</ObjectId>
+        <Code>SYN.1.1.2</Code>
+        <Name>Superstructure · 上部结构</Name>
+        <ParentObjectId>2002</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2007</ObjectId>
+        <Code>SYN.1.2.1</Code>
+        <Name>Traction power · 牵引供电</Name>
+        <ParentObjectId>2003</ParentObjectId>
+    </WBS>
+    <WBS>
+        <ObjectId>2008</ObjectId>
+        <Code>SYN.1.2.2</Code>
+        <ParentObjectId>2003</ParentObjectId>
+    </WBS>
+    <Activity>
+        <ObjectId>3001</ObjectId>
+        <Id>SYNT3001</Id>
+        <Name>Piling start survey · 放线</Name>
+        <WBSObjectId>2005</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-06T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-06T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-06T10:00:00</ActualFinishDate>
+
+    <Activity>
+        <ObjectId>3002</ObjectId>
+        <Id>SYNT3002</Id>
+        <Name>Excavation · 开挖</Name>
+        <WBSObjectId>2005</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-07T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-07T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-07T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-07T11:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3003</ObjectId>
+        <Id>SYNT3003</Id>
+        <Name>Foundation concrete · 基础混凝土</Name>
+        <WBSObjectId>2005</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-08T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-08T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-08T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-08T12:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3004</ObjectId>
+        <Id>SYNT3004</Id>
+        <Name>Pier reinforcement · 桥墩钢筋</Name>
+        <WBSObjectId>2005</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-09T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-09T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-09T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-09T13:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3005</ObjectId>
+        <Id>SYNT3005</Id>
+        <Name>Pier pour zone A · 浇筑 A 区</Name>
+        <WBSObjectId>2005</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-06T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-06T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-06T10:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3006</ObjectId>
+        <Id>SYNT3006</Id>
+        <Name>Deck falsework · 支架搭设</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-07T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-07T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-07T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-07T11:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3007</ObjectId>
+        <Id>SYNT3007</Id>
+        <Name>Notice to proceed · 开工令</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Start Milestone</Type>
+        <PlannedStartDate>2026-01-08T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-08T08:00:00</PlannedFinishDate>
+        <PlannedDuration>0.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-08T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3008</ObjectId>
+        <Id>SYNT3008</Id>
+        <Name>Bearing installation · 支座安装</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-09T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-09T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-09T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-09T13:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3009</ObjectId>
+        <Id>SYNT3009</Id>
+        <Name>Deck girder delivery · 运梁到位</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-06T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-06T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-06T10:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3010</ObjectId>
+        <Id>SYNT3010</Id>
+        <Name>Girder erection · 架梁</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-07T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-07T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-07T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-07T11:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3011</ObjectId>
+        <Id>SYNT3011</Id>
+        <Name>Cable ducting · 电缆预埋</Name>
+        <WBSObjectId>2006</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-08T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-08T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-08T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-08T12:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3012</ObjectId>
+        <Id>SYNT3012</Id>
+        <Name>Track survey · 轨道测量</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-09T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-09T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-09T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-09T13:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3013</ObjectId>
+        <Id>SYNT3013</Id>
+        <Name>Rail fixing · 扣件安装</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-06T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-06T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-06T10:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3014</ObjectId>
+        <Id>SYNT3014</Id>
+        <Name>Railway handover · 铁路移交</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Finish Milestone</Type>
+        <PlannedStartDate>2026-01-07T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-07T08:00:00</PlannedFinishDate>
+        <PlannedDuration>0.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-07T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-07T08:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3015</ObjectId>
+        <Id>SYNT3015</Id>
+        <Name>Traction substation · 牵引变电所</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>Completed</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-08T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-08T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+        <PercentComplete>100.0</PercentComplete>
+        <ActualStartDate>2026-01-08T08:00:00</ActualStartDate>
+        <ActualFinishDate>2026-01-08T12:00:00</ActualFinishDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3016</ObjectId>
+        <Id>SYNT3016</Id>
+        <Name>Overhead line · 架空线</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-23T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-23T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>32.0</RemainingDuration>
+        <PercentComplete>20.0</PercentComplete>
+        <ActualStartDate>2026-01-23T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3017</ObjectId>
+        <Id>SYNT3017</Id>
+        <Name>SCADA wiring · 综合监控接线</Name>
+        <WBSObjectId>2007</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-25T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-25T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>8.0</RemainingDuration>
+        <PercentComplete>35.0</PercentComplete>
+        <ActualStartDate>2026-01-25T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3018</ObjectId>
+        <Id>SYNT3018</Id>
+        <Name>Signalling racks · 信号机柜</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-27T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-27T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>16.0</RemainingDuration>
+        <PercentComplete>50.0</PercentComplete>
+        <ActualStartDate>2026-01-27T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3019</ObjectId>
+        <Id>SYNT3019</Id>
+        <Name>Point machine · 转辙机</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-29T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-29T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>24.0</RemainingDuration>
+        <PercentComplete>65.0</PercentComplete>
+        <ActualStartDate>2026-01-29T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3020</ObjectId>
+        <Id>SYNT3020</Id>
+        <Name>Signal bench test · 测试台测试</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-01-31T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-01-31T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>32.0</RemainingDuration>
+        <PercentComplete>40.0</PercentComplete>
+        <ActualStartDate>2026-01-31T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3021</ObjectId>
+        <Id>SYNT3021</Id>
+        <Name>System integration · 系统联调</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-02-02T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-02-02T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>8.0</RemainingDuration>
+        <PercentComplete>55.0</PercentComplete>
+        <ActualStartDate>2026-02-02T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3022</ObjectId>
+        <Id>SYNT3022</Id>
+        <Name>Power-up authorisation · 送电授权</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Start Milestone</Type>
+        <PlannedStartDate>2026-02-14T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-02-14T08:00:00</PlannedFinishDate>
+        <PlannedDuration>0.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3023</ObjectId>
+        <Id>SYNT3023</Id>
+        <Name>Train simulation · 模拟运行</Name>
+        <WBSObjectId>2008</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-02-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-02-06T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>24.0</RemainingDuration>
+        <PercentComplete>25.0</PercentComplete>
+        <ActualStartDate>2026-02-06T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3024</ObjectId>
+        <Id>SYNT3024</Id>
+        <Name>Commissioning manual · 调试手册</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>In Progress</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-02-08T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-02-08T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>32.0</RemainingDuration>
+        <PercentComplete>70.0</PercentComplete>
+        <ActualStartDate>2026-02-08T08:00:00</ActualStartDate>
+    </Activity>
+    <Activity>
+        <ObjectId>3025</ObjectId>
+        <Id>SYNT3025</Id>
+        <Name>Static test plan · 静态调试</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-02-26T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-02-26T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>16.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3026</ObjectId>
+        <Id>SYNT3026</Id>
+        <Name>Dynamic test run · 动态调试</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-02T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-02T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>24.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3027</ObjectId>
+        <Id>SYNT3027</Id>
+        <Name>Witness test · 见证测试</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-06T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-06T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>32.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3028</ObjectId>
+        <Id>SYNT3028</Id>
+        <Name>Punch walkdown · 尾项巡检</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-10T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-10T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>40.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3029</ObjectId>
+        <Id>SYNT3029</Id>
+        <Name>Punch closeout · 销项管理</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-14T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-14T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>16.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3030</ObjectId>
+        <Id>SYNT3030</Id>
+        <Name>Operator training · 操作培训</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-18T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-18T11:00:00</PlannedFinishDate>
+        <PlannedDuration>24.0</PlannedDuration>
+        <RemainingDuration>24.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3031</ObjectId>
+        <Id>SYNT3031</Id>
+        <Name>Spare catalogue · 备件目录</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-22T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-22T12:00:00</PlannedFinishDate>
+        <PlannedDuration>32.0</PlannedDuration>
+        <RemainingDuration>32.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3032</ObjectId>
+        <Id>SYNT3032</Id>
+        <Name>Trial operation · 试运营</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-26T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-26T13:00:00</PlannedFinishDate>
+        <PlannedDuration>40.0</PlannedDuration>
+        <RemainingDuration>40.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3033</ObjectId>
+        <Id>SYNT3033</Id>
+        <Name>Performance test · 性能考核</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Task Type</Type>
+        <PlannedStartDate>2026-03-30T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-03-30T10:00:00</PlannedFinishDate>
+        <PlannedDuration>16.0</PlannedDuration>
+        <RemainingDuration>16.0</RemainingDuration>
+    </Activity>
+    <Activity>
+        <ObjectId>3034</ObjectId>
+        <Id>SYNT3034</Id>
+        <Name>Project completion · 竣工</Name>
+        <WBSObjectId>2004</WBSObjectId>
+        <Status>Not Started</Status>
+        <Type>Finish Milestone</Type>
+        <PlannedStartDate>2026-04-03T08:00:00</PlannedStartDate>
+        <PlannedFinishDate>2026-04-03T08:00:00</PlannedFinishDate>
+        <PlannedDuration>0.0</PlannedDuration>
+        <RemainingDuration>0.0</RemainingDuration>
+    </Activity>
+    <Relationship>
+        <ObjectId>4001</ObjectId>
+        <PredecessorActivityObjectId>3001</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3002</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4002</ObjectId>
+        <PredecessorActivityObjectId>3002</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3003</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4003</ObjectId>
+        <PredecessorActivityObjectId>3003</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3004</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>64.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4004</ObjectId>
+        <PredecessorActivityObjectId>3004</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3005</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>-48.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4005</ObjectId>
+        <PredecessorActivityObjectId>3005</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3006</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4006</ObjectId>
+        <PredecessorActivityObjectId>3015</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3016</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4007</ObjectId>
+        <PredecessorActivityObjectId>3016</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3017</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4008</ObjectId>
+        <PredecessorActivityObjectId>3019</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3020</SuccessorActivityObjectId>
+        <Type>Finish to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4009</ObjectId>
+        <PredecessorActivityObjectId>3006</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3007</SuccessorActivityObjectId>
+        <Type>Start to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4010</ObjectId>
+        <PredecessorActivityObjectId>3009</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3011</SuccessorActivityObjectId>
+        <Type>Start to Start</Type>
+        <Lag>16.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4011</ObjectId>
+        <PredecessorActivityObjectId>3020</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3021</SuccessorActivityObjectId>
+        <Type>Start to Start</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4012</ObjectId>
+        <PredecessorActivityObjectId>3002</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3008</SuccessorActivityObjectId>
+        <Type>Finish to Finish</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4013</ObjectId>
+        <PredecessorActivityObjectId>3013</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3015</SuccessorActivityObjectId>
+        <Type>Finish to Finish</Type>
+        <Lag>24.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4014</ObjectId>
+        <PredecessorActivityObjectId>3024</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3026</SuccessorActivityObjectId>
+        <Type>Finish to Finish</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4015</ObjectId>
+        <PredecessorActivityObjectId>3009</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3012</SuccessorActivityObjectId>
+        <Type>Start to Finish</Type>
+        <Lag>0.0</Lag>
+    </Relationship>
+    <Relationship>
+        <ObjectId>4016</ObjectId>
+        <PredecessorActivityObjectId>3018</PredecessorActivityObjectId>
+        <SuccessorActivityObjectId>3021</SuccessorActivityObjectId>
+        <Type>Start to Finish</Type>
+        <Lag>-24.0</Lag>
+    </Relationship>
+</APM>

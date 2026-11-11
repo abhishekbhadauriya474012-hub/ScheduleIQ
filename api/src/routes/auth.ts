@@ -1,19 +1,22 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { pool } from "../db/pool";
+import { createAuthRateLimit } from "../middleware/rateLimit";
+import { clearSessionCookies, issueSession, revokeRefreshToken, rotateRefreshToken, REFRESH_COOKIE } from "../lib/session";
+import type { Request, Response } from "express";
 
-const jwtSecret = process.env.JWT_SECRET!;
+const authRateLimit = createAuthRateLimit();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function validBody(body: unknown): body is { email: string; password: string } {
   const b = (body ?? {}) as { email?: string; password?: string };
-  return EMAIL_RE.test(b.email ?? "") && typeof b.password === "string" && b.password.length >= 8;
+  // max length bounds bcrypt CPU cost; min 8 is the account policy
+  return EMAIL_RE.test(b.email ?? "") && typeof b.password === "string" && b.password.length >= 8 && b.password.length <= 200;
 }
 
 export const authRouter = Router();
 
-authRouter.post("/register", async (req, res) => {
+authRouter.post("/register", authRateLimit, async (req, res) => {
   if (!validBody(req.body)) {
     return res.status(400).json({ errors: [{ field: "body", message: "valid email and password (min 8 chars) required" }] });
   }
@@ -31,14 +34,45 @@ authRouter.post("/register", async (req, res) => {
   }
 });
 
-authRouter.post("/login", async (req, res) => {
+// Phase 8: no token in the response body — session lives in HttpOnly cookies
+// only (never exposed to frontend JS).
+authRouter.post("/login", authRateLimit, async (req, res) => {
   if (!validBody(req.body)) {
     return res.status(400).json({ errors: [{ field: "body", message: "valid email and password required" }] });
   }
-  const { rows } = await pool.query(`SELECT id, password_hash FROM users WHERE email = $1`, [req.body.email.toLowerCase()]);
+  const { rows } = await pool.query(`SELECT id, password_hash, role FROM users WHERE email = $1`, [req.body.email.toLowerCase()]);
   const user = rows[0];
   if (!user || !(await bcrypt.compare(req.body.password, user.password_hash))) {
     return res.status(401).json({ errors: [{ field: "credentials", message: "invalid email or password" }] });
   }
-  res.json({ token: jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: "15m" }) });
+  await issueSession(res, user.id, req.socket.remoteAddress ?? null);
+  res.json({ userId: user.id, role: user.role ?? "user" });
+});
+
+// Rotation: every refresh mints a NEW refresh token and revokes the presented
+// one. Reuse of a revoked token (theft/replay) revokes ALL of the user's
+// sessions and forces re-login everywhere.
+authRouter.post("/refresh", async (req: Request, res: Response) => {
+  const presented = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
+  if (!presented) {
+    clearSessionCookies(res);
+    return res.status(401).json({ errors: [{ field: "session", message: "no refresh token" }] });
+  }
+  const result = await rotateRefreshToken(presented, res, req.socket.remoteAddress ?? null);
+  if (result !== "ok") {
+    clearSessionCookies(res);
+    return res.status(401).json({
+      errors: [{ field: "session", message: result === "replay" ? "session revoked — sign in again" : "invalid refresh token" }],
+    });
+  }
+  res.json({ refreshed: true });
+});
+
+// Logout revokes the presented refresh token server-side (not just the cookie)
+// and clears all session cookies. Works with or without a valid access token.
+authRouter.post("/logout", async (req: Request, res: Response) => {
+  const presented = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
+  if (presented) await revokeRefreshToken(presented);
+  clearSessionCookies(res);
+  res.status(204).end();
 });

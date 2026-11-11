@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, createProject, listProjects, Project } from "../api";
 import { EmptyState, ErrorView, Loading } from "../components/StateViews";
+import { CreateCompanyCard } from "../components/CreateCompanyCard";
+import { useAuth } from "../auth";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -14,15 +16,19 @@ export function Projects() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const navigate = useNavigate();
+  const { companies, companyId, status } = useAuth();
+  const noCompany = status === "auth" && companies.length === 0;
 
   const load = useCallback(async () => {
+    if (!companyId) return;
     try {
       setError("");
       setProjects(await listProjects());
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Unexpected error.");
     }
-  }, []);
+    // refetch when the active workspace changes (X-Company-Id scoping)
+  }, [companyId]);
 
   useEffect(() => {
     void load();
@@ -57,7 +63,10 @@ export function Projects() {
   return (
     <div className="stack">
       <h1>Projects</h1>
-      <form className="card form-inline" onSubmit={submit}>
+      {noCompany ? (
+        <CreateCompanyCard />
+      ) : (
+        <form className="card form-inline" onSubmit={submit}>
         <label className="form-row form-row-grow" htmlFor="project-name">
           <span>New project</span>
           <input
@@ -76,7 +85,8 @@ export function Projects() {
             {createError}
           </p>
         )}
-      </form>
+        </form>
+      )}
 
       {error && <ErrorView message={error} onRetry={() => void load()} />}
 
