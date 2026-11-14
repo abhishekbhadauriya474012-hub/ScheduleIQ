@@ -153,41 +153,74 @@ async function run() {
 
     await sourceClient.end();
 
-    // 5. Create backup using docker exec pg_dump
+    // 5. Create backup using pg_dump (native or docker fallback)
     console.log(`\n5. Creating logical backup of ${SOURCE_DB} via pg_dump...`);
-    const dumpCmd = spawnSync("docker", [
-      "exec",
-      "scheduleiq-db-1",
-      "pg_dump",
-      "-U",
-      "scheduleiq",
-      "-d",
-      SOURCE_DB,
-      "--clean",
-      "--if-exists",
-    ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+    const container = process.env.PG_CONTAINER || "scheduleiq-db-1";
+    let sqlDump = "";
 
-    if (dumpCmd.status !== 0 || !dumpCmd.stdout) {
-      throw new Error(`pg_dump failed: ${dumpCmd.stderr}`);
+    const dockerCheck = spawnSync("docker", ["ps", "-q", "-f", `name=${container}`], { encoding: "utf8" });
+    if (dockerCheck.status === 0 && dockerCheck.stdout.trim().length > 0) {
+      console.log(`  Using Docker container '${container}' for pg_dump...`);
+      const dumpCmd = spawnSync("docker", [
+        "exec",
+        container,
+        "pg_dump",
+        "-U",
+        "scheduleiq",
+        "-d",
+        SOURCE_DB,
+        "--clean",
+        "--if-exists",
+      ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+
+      if (dumpCmd.status !== 0 || !dumpCmd.stdout) {
+        throw new Error(`pg_dump failed: ${dumpCmd.stderr}`);
+      }
+      sqlDump = dumpCmd.stdout;
+    } else {
+      console.log(`  Using local pg_dump via connection string...`);
+      const dumpCmd = spawnSync("pg_dump", [
+        "-d",
+        `${BASE_URL}/${SOURCE_DB}`,
+        "--clean",
+        "--if-exists",
+      ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+
+      if (dumpCmd.status !== 0 || !dumpCmd.stdout) {
+        throw new Error(`pg_dump failed: ${dumpCmd.stderr || dumpCmd.error}`);
+      }
+      sqlDump = dumpCmd.stdout;
     }
-    const sqlDump = dumpCmd.stdout;
     console.log(`✓ pg_dump completed successfully (${Buffer.byteLength(sqlDump, "utf8")} bytes).`);
 
     // 6. Restore backup into TARGET_DB
     console.log(`\n6. Restoring backup into clean isolated database (${TARGET_DB})...`);
-    const restoreCmd = spawnSync("docker", [
-      "exec",
-      "-i",
-      "scheduleiq-db-1",
-      "psql",
-      "-U",
-      "scheduleiq",
-      "-d",
-      TARGET_DB,
-    ], { input: sqlDump, encoding: "utf8" });
+    if (dockerCheck.status === 0 && dockerCheck.stdout.trim().length > 0) {
+      console.log(`  Using Docker container '${container}' for restore...`);
+      const restoreCmd = spawnSync("docker", [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "scheduleiq",
+        "-d",
+        TARGET_DB,
+      ], { input: sqlDump, encoding: "utf8" });
 
-    if (restoreCmd.status !== 0) {
-      throw new Error(`Restore failed: ${restoreCmd.stderr}`);
+      if (restoreCmd.status !== 0) {
+        throw new Error(`Restore failed: ${restoreCmd.stderr}`);
+      }
+    } else {
+      console.log(`  Using local psql for restore...`);
+      const restoreCmd = spawnSync("psql", [
+        "-d",
+        `${BASE_URL}/${TARGET_DB}`,
+      ], { input: sqlDump, encoding: "utf8" });
+
+      if (restoreCmd.status !== 0) {
+        throw new Error(`Restore failed: ${restoreCmd.stderr || restoreCmd.error}`);
+      }
     }
     console.log("✓ Backup restored into target database successfully.");
 

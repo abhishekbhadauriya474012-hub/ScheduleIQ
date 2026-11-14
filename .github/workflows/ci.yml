@@ -164,8 +164,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose production topology
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password_placeholder
+          JWT_SECRET: ci_jwt_secret_placeholder_must_be_32_chars
         run: docker compose -f docker-compose.prod.yml config
       - name: Validate Docker Compose staging topology
+        env:
+          POSTGRES_USER: ci_staging_user
+          POSTGRES_PASSWORD: ci_staging_password
+          JWT_SECRET: ci_staging_jwt_secret_placeholder_32
         run: docker compose -f docker-compose.staging.yml config
       - name: Build API container image
         run: docker build -t scheduleiq-api:ci ./api
