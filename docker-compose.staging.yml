@@ -1,0 +1,124 @@
+# ScheduleIQ Staging Topology — Reproducible staging validation environment.
+# Usage:
+#   export $(cat .env.staging | xargs)
+#   docker compose -f docker-compose.staging.yml up -d
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scheduleiq_staging}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stagingpass123}
+      POSTGRES_DB: ${POSTGRES_DB:-scheduleiq_staging}
+    volumes: [pgdata_staging:/var/lib/postgresql/data]
+    networks:
+      - backend-staging-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - backend-staging-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  migration:
+    build: ./api
+    restart: "no"
+    command: ["npx", "tsx", "src/db/migrate.ts"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-scheduleiq_staging}:${POSTGRES_PASSWORD:-stagingpass123}@db:5432/${POSTGRES_DB:-scheduleiq_staging}
+    networks:
+      - backend-staging-net
+    depends_on:
+      db: { condition: service_healthy }
+
+  ai:
+    build: ./ai
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    networks:
+      - backend-staging-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: staging
+      DATABASE_URL: postgres://${POSTGRES_USER:-scheduleiq_staging}:${POSTGRES_PASSWORD:-stagingpass123}@db:5432/${POSTGRES_DB:-scheduleiq_staging}
+      JWT_SECRET: ${JWT_SECRET:-staging-secret-0123456789abcdef0123456789abcdef}
+      REDIS_URL: redis://redis:6379
+      AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8082}
+      UPLOAD_DIR: /app/.uploads
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-50}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      COOKIE_PREFIX: ${COOKIE_PREFIX:-siq_staging}
+    volumes: [uploads_staging:/app/.uploads]
+    networks:
+      - backend-staging-net
+      - frontend-staging-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      ai: { condition: service_healthy }
+      migration: { condition: service_completed_successfully }
+
+  worker:
+    build: ./api
+    restart: unless-stopped
+    command: ["npx", "tsx", "src/worker.ts"]
+    environment:
+      NODE_ENV: staging
+      DATABASE_URL: postgres://${POSTGRES_USER:-scheduleiq_staging}:${POSTGRES_PASSWORD:-stagingpass123}@db:5432/${POSTGRES_DB:-scheduleiq_staging}
+      AI_SERVICE_URL: http://ai:8000
+      UPLOAD_DIR: /app/.uploads
+    volumes: [uploads_staging:/app/.uploads]
+    networks:
+      - backend-staging-net
+    depends_on:
+      db: { condition: service_healthy }
+      migration: { condition: service_completed_successfully }
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports: ["${STAGING_PORT:-8082}:80"]
+    networks:
+      - frontend-staging-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on: [api]
+
+networks:
+  frontend-staging-net:
+    driver: bridge
+  backend-staging-net:
+    internal: true
+
+volumes:
+  pgdata_staging:
+  uploads_staging:

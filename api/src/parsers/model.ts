@@ -68,6 +68,9 @@ export type Activity = {
    *  docs/P6_COMPATIBILITY_SPEC.md). */
   constraint: { typeRaw: string | null; date: string | null };
   percentComplete: PercentComplete;
+  /** Phase 12: source Primavera total float & criticality when present in export */
+  sourceTotalFloatHours?: number | null;
+  sourceIsCritical?: boolean | null;
 };
 
 /** Phase 5: calendar DEFINITIONS (XER CALENDAR rows). Only the plain
@@ -116,6 +119,15 @@ export type Schedule = {
   activities: Activity[];
   relationships: Relationship[];
   issues: ParseIssue[];
+  /** Whether the source export header explicitly declared actual-date columns */
+  hasActualDateColumns?: boolean;
+  /** Explicit metadata tracking start and finish actual date column availability separately */
+  actualDateColumns?: ActualDateColumns;
+};
+
+export type ActualDateColumns = {
+  startAvailable: boolean;
+  finishAvailable: boolean;
 };
 
 export type ParseResult =

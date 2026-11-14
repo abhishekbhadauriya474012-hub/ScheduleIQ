@@ -4,7 +4,10 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { Projects } from "./pages/Projects";
+import { Portfolio } from "./pages/Portfolio";
 import { ProjectDetail } from "./pages/ProjectDetail";
+import { ScheduleViewer } from "./pages/ScheduleViewer";
+import { ScheduleComparison } from "./pages/ScheduleComparison";
 import { AdminMetrics } from "./pages/AdminMetrics";
 import { AdminMetricDetail } from "./pages/AdminMetricDetail";
 import { AdminRoute, PlatformRoute } from "./components/AdminRoute";
@@ -27,10 +30,34 @@ export function App() {
           }
         />
         <Route
+          path="/portfolio"
+          element={
+            <ProtectedRoute>
+              <Portfolio />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/projects/:id"
           element={
             <ProtectedRoute>
               <ProjectDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/projects/:projectId/schedules/:uploadId"
+          element={
+            <ProtectedRoute>
+              <ScheduleViewer />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/projects/:projectId/compare"
+          element={
+            <ProtectedRoute>
+              <ScheduleComparison />
             </ProtectedRoute>
           }
         />

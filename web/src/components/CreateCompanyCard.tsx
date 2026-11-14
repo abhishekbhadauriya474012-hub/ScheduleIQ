@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ApiError, createCompany, FieldError } from "../api";
+import { ApiError, createCompany, FieldError, putActiveCompanyId } from "../api";
 import { FieldMessage } from "./form";
 import { useAuth } from "../auth";
 
 /** Onboarding step 2: users without a workspace see this card on /projects. */
-export function CreateCompanyCard() {
-  const { refreshCompanies } = useAuth();
+export function CreateCompanyCard({ onCreated }: { onCreated?: (companyId: string) => void }) {
+  const { refreshCompanies, setActiveCompany } = useAuth();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -21,9 +21,12 @@ export function CreateCompanyCard() {
     setErrors([]);
     setFallback("");
     try {
-      await createCompany(trimmed);
+      const company = await createCompany(trimmed);
+      putActiveCompanyId(company.id);
       await refreshCompanies();
-      navigate("/projects");
+      setActiveCompany(company.id);
+      onCreated?.(company.id);
+      navigate("/projects", { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors);

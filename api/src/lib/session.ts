@@ -30,9 +30,19 @@ const activeKid = process.env.SESSION_ENVELOPE_ACTIVE_KID || "v1";
 const DEFAULT_KEY_SALT = "ScheduleIQ-Session-Envelope-v1";
 const MAX_ROTATION_RETRIES = 3;
 
-export const ACCESS_COOKIE = "siq_access";
-export const REFRESH_COOKIE = "siq_refresh";
-export const CSRF_COOKIE = "siq_csrf";
+export function getCookieNames(prefix?: string) {
+  const p = prefix !== undefined ? (prefix ? `${prefix}_` : "") : (process.env.COOKIE_PREFIX ? `${process.env.COOKIE_PREFIX}_` : "siq_");
+  return {
+    ACCESS_COOKIE: `${p}access`,
+    REFRESH_COOKIE: `${p}refresh`,
+    CSRF_COOKIE: `${p}csrf`,
+  };
+}
+
+const defaultCookieNames = getCookieNames();
+export const ACCESS_COOKIE = defaultCookieNames.ACCESS_COOKIE;
+export const REFRESH_COOKIE = defaultCookieNames.REFRESH_COOKIE;
+export const CSRF_COOKIE = defaultCookieNames.CSRF_COOKIE;
 export const CSRF_HEADER = "x-csrf-token";
 
 export const ACCESS_TTL_SEC = 15 * 60; // 15 minutes

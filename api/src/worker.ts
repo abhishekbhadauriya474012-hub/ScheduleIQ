@@ -50,5 +50,10 @@ if (invokedDirectly) {
     }
   }, 1_000);
   process.stdout.write("worker polling every 1s\n");
-  process.on("SIGINT", () => { clearInterval(poll); pool.end().then(() => process.exit(0)); });
+  const shutdown = () => {
+    clearInterval(poll);
+    pool.end().then(() => process.exit(0)).catch(() => process.exit(1));
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }

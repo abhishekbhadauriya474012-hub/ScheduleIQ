@@ -279,6 +279,19 @@ export function parseXer(input: Uint8Array, opts: XerParseOptions = {}): ParseRe
     const remRaw = row("remain_drtn_hr_cnt");
     const rem = remRaw.trim() === "" ? { value: null, code: null } : normalizeNumber(remRaw);
     if (rem.code) warn(rem.code, `activity ${id}: unparseable remain_drtn_hr_cnt '${remRaw}'`, id, line);
+
+    // Phase 12: capture Primavera-provided total float and critical flag if present in export
+    const tfRaw = row("total_float_hr_cnt");
+    const tf = tfRaw.trim() === "" ? null : normalizeNumber(tfRaw);
+    if (tf?.code) warn(tf.code, `activity ${id}: unparseable total_float_hr_cnt '${tfRaw}'`, id, line);
+    const sourceTotalFloatHours = tf ? tf.value : null;
+
+    const critRaw = (row("critical_path_flag") || row("driving_path_flag") || row("critical_flag")).trim();
+    let sourceIsCritical: boolean | null = null;
+    if (critRaw === "Y") sourceIsCritical = true;
+    else if (critRaw === "N") sourceIsCritical = false;
+    else if (critRaw !== "") warn("unsupported_value", `activity ${id}: unparseable critical flag '${critRaw}'`, id, line);
+
     const norm = (colName: string): string | null => {
       const raw = row(colName);
       if (raw.trim() === "") return null;
@@ -296,12 +309,17 @@ export function parseXer(input: Uint8Array, opts: XerParseOptions = {}): ParseRe
       status,
       plannedStart: norm("target_start_date"),
       plannedFinish: norm("target_end_date"),
-      actualStart: norm("actual_start_date"),
-      actualFinish: norm("actual_end_date"),
+      // Standard Primavera P6 TASK exports use act_start_date / act_end_date;
+      // legacy synthetic test fixtures use actual_start_date / actual_end_date.
+      // Standard P6 columns take precedence when present and non-empty.
+      actualStart: norm("act_start_date") ?? norm("actual_start_date"),
+      actualFinish: norm("act_end_date") ?? norm("actual_end_date"),
       duration: { valueHours: dur.value, rawValue: durRaw.trim() === "" ? null : durRaw },
       remainingDuration: { valueHours: rem.value, rawValue: remRaw.trim() === "" ? null : remRaw },
       constraint: { typeRaw: cstrRaw || null, date: cstrDate.value },
       percentComplete: pctRaw.trim() === "" ? { value: null, type: null, rawValue: null } : { value: pct.value, type: "physical", rawValue: pctRaw },
+      sourceTotalFloatHours,
+      sourceIsCritical,
     });
   }
 
@@ -408,6 +426,17 @@ export function parseXer(input: Uint8Array, opts: XerParseOptions = {}): ParseRe
     if (n.code) warn(n.code, `project: unparseable timestamp '${raw}' in ${colName}`, "PROJECT", pRow.line);
     return n.value;
   };
+  const taskFields = tables.get("TASK")?.fields ?? [];
+  const startAvailable =
+    taskFields.includes("act_start_date") || taskFields.includes("actual_start_date");
+  const finishAvailable =
+    taskFields.includes("act_end_date") || taskFields.includes("actual_end_date");
+  const actualDateColumns = {
+    startAvailable,
+    finishAvailable,
+  };
+  const hasActualDateColumns = startAvailable || finishAvailable;
+
   const schedule: Schedule = {
     source: "xer",
     schemaVersion: SCHEMA_VERSION,
@@ -427,6 +456,8 @@ export function parseXer(input: Uint8Array, opts: XerParseOptions = {}): ParseRe
     activities: activities.sort(bySourceId),
     relationships: relationships.sort(bySourceId),
     issues,
+    hasActualDateColumns,
+    actualDateColumns,
   };
   return { ok: true, schedule, issues };
 }

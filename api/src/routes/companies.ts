@@ -101,6 +101,7 @@ companiesRouter.patch(
     const membership = await membershipAt(req);
     if (!membership) return badReq(res, "company", "not found", 404);
     if (!["owner", "company_admin"].includes(membership.role)) return badReq(res, "authorization", "company admin role required", 403);
+    await assertCompanyWritable(req.params.id, req.userId);
     const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
     if (!name || name.length > 200) return badReq(res, "name", "company name required (max 200 chars)");
     const { rows } = await pool.query(`UPDATE companies SET name=$2, updated_at=now() WHERE id=$1 RETURNING id, name`, [req.params.id, name]);
@@ -172,6 +173,7 @@ companiesRouter.patch(
     const membership = await membershipAt(req);
     if (!membership) return badReq(res, "company", "not found", 404);
     if (!["owner", "company_admin"].includes(membership.role)) return badReq(res, "authorization", "company admin role required", 403);
+    await assertCompanyWritable(req.params.id, req.userId);
     const role = req.body?.role;
     if (!ROLES.has(role)) return badReq(res, "role", `role must be one of: ${[...ROLES].join(", ")}`);
     if (role === "owner" && membership.role !== "owner") return badReq(res, "role", "only the company owner can grant the owner role", 403);
@@ -193,6 +195,7 @@ companiesRouter.delete(
     const membership = await membershipAt(req);
     if (!membership) return badReq(res, "company", "not found", 404);
     if (!["owner", "company_admin"].includes(membership.role)) return badReq(res, "authorization", "company admin role required", 403);
+    await assertCompanyWritable(req.params.id, req.userId);
     const target = (await pool.query(`SELECT role FROM company_memberships WHERE company_id=$1 AND user_id=$2`, [req.params.id, req.params.userId])).rows[0];
     if (!target) return badReq(res, "member", "not found", 404);
     if (target.role === "owner") return badReq(res, "member", "the company owner cannot be removed", 409);

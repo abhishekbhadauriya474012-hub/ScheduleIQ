@@ -15,6 +15,7 @@ export function UploadSchedule({ projectId, onUploaded }: { projectId: string; o
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function send(file: File) {
+    if (phase === "uploading") return;
     // client-side mirror of the API's extension whitelist — rejects before a byte leaves the browser
     if (!ACCEPTED.some((ext) => file.name.toLowerCase().endsWith(ext))) {
       setErrors([{ field: "file", message: `Unsupported file type — allowed: ${ACCEPTED.join(", ")}` }]);
@@ -52,7 +53,7 @@ export function UploadSchedule({ projectId, onUploaded }: { projectId: string; o
   }
 
   return (
-    <section className="card">
+    <section className="card upload-panel">
       <h2>Upload schedule</h2>
       <p className="muted">Primavera P6 files (.xer or .xml). Files are validated before anything is stored.</p>
 
@@ -61,8 +62,9 @@ export function UploadSchedule({ projectId, onUploaded }: { projectId: string; o
         role="button"
         tabIndex={0}
         aria-label="Choose a schedule file to upload"
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
+        aria-disabled={phase === "uploading"}
+        onClick={() => phase !== "uploading" && inputRef.current?.click()}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (phase !== "uploading") inputRef.current?.click(); } }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -83,9 +85,9 @@ export function UploadSchedule({ projectId, onUploaded }: { projectId: string; o
             <p className="muted">Uploading… {progress ?? 0}%</p>
           </div>
         ) : (
-          <p>
+          <div><span className="upload-symbol" aria-hidden="true">↥</span><p>
             Drop a file here, or <span className="link">choose a file</span>
-          </p>
+          </p><span className="small muted">Primavera P6 · XER or XML</span></div>
         )}
         <input
           ref={inputRef}

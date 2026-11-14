@@ -30,14 +30,36 @@ export async function persistSchedule(client: PoolClient, uploadId: string, s: S
   await client.query(`DELETE FROM calendars WHERE upload_id=$1`, [uploadId]);
   await client.query(`DELETE FROM wbs_nodes WHERE upload_id=$1`, [uploadId]);
   await client.query(`DELETE FROM schedules WHERE upload_id=$1`, [uploadId]);
-  await client.query(
-    `INSERT INTO schedules
-       (upload_id, source, schema_version, parser_version, project_id, project_code, project_name,
-        planned_start, planned_finish, data_date)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-    [uploadId, s.source, s.schemaVersion, s.parserVersion, s.project.id, s.project.code, s.project.name,
-     s.project.plannedStart, s.project.plannedFinish, s.project.dataDate],
-  );
+  const startAvail = s.actualDateColumns?.startAvailable ?? s.hasActualDateColumns ?? false;
+  const finishAvail = s.actualDateColumns?.finishAvailable ?? s.hasActualDateColumns ?? false;
+  const hasCols = s.hasActualDateColumns ?? (startAvail || finishAvail);
+
+  try {
+    await client.query(
+      `INSERT INTO schedules
+         (upload_id, source, schema_version, parser_version, project_id, project_code, project_name,
+          planned_start, planned_finish, data_date, has_actual_date_columns,
+          actual_start_column_available, actual_finish_column_available)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [uploadId, s.source, s.schemaVersion, s.parserVersion, s.project.id, s.project.code, s.project.name,
+       s.project.plannedStart, s.project.plannedFinish, s.project.dataDate, hasCols,
+       startAvail, finishAvail],
+    );
+  } catch (err: any) {
+    if (err?.code === "42703") {
+      // Fallback for older database schemas missing the new columns
+      await client.query(
+        `INSERT INTO schedules
+           (upload_id, source, schema_version, parser_version, project_id, project_code, project_name,
+            planned_start, planned_finish, data_date, has_actual_date_columns)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [uploadId, s.source, s.schemaVersion, s.parserVersion, s.project.id, s.project.code, s.project.name,
+         s.project.plannedStart, s.project.plannedFinish, s.project.dataDate, hasCols],
+      );
+    } else {
+      throw err;
+    }
+  }
   await bulkInsert(
     client, "wbs_nodes",
     ["upload_id", "source_id", "parent_id", "name", "code", "is_project_root"],
@@ -50,13 +72,15 @@ export async function persistSchedule(client: PoolClient, uploadId: string, s: S
      "duration_hours", "duration_raw",
      "remaining_duration_hours", "remaining_duration_raw",
      "constraint_type_raw", "constraint_date",
-     "pct_value", "pct_type", "pct_raw"],
+     "pct_value", "pct_type", "pct_raw",
+     "source_total_float_hours", "source_is_critical"],
     s.activities.map((a) => [uploadId, a.id, a.code, a.name, a.wbsId, a.calendarId, a.type, a.status,
      a.plannedStart, a.plannedFinish, a.actualStart, a.actualFinish,
      a.duration.valueHours, a.duration.rawValue,
      a.remainingDuration.valueHours, a.remainingDuration.rawValue,
      a.constraint.typeRaw, a.constraint.date,
-     a.percentComplete.value, a.percentComplete.type, a.percentComplete.rawValue]),
+     a.percentComplete.value, a.percentComplete.type, a.percentComplete.rawValue,
+     a.sourceTotalFloatHours ?? null, a.sourceIsCritical ?? null]),
   );
   await bulkInsert(
     client, "calendars",

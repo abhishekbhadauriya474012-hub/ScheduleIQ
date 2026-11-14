@@ -1,10 +1,11 @@
-# Phase 8: production/staging topology. Secrets come from the environment or a
-# deployment secret store — NEVER committed. Generate JWT_SECRET with
-# `openssl rand -hex 32` (>= 32 chars; the API refuses to start otherwise).
+# Phase 17: Production topology with internal network isolation, resource limits,
+# and AI service integration. Secrets come from environment / vault — NEVER committed.
+# Generate JWT_SECRET with: openssl rand -hex 32 (>= 32 chars required)
 #
 # Usage:
-#   export $(cat .env.production | xargs)   # or use your platform's secrets
+#   export $(cat .env.production | xargs)
 #   docker compose -f docker-compose.prod.yml up -d --scale api=2
+
 services:
   db:
     image: postgres:16
@@ -14,21 +15,35 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-scheduleiq}
     volumes: [pgdata:/var/lib/postgresql/data]
+    networks:
+      - backend-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 3s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    # no persistent data needed: rate-limit counters are ephemeral by design
+    networks:
+      - backend-net
+    # Ephemeral rate limiting and session tokens
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   migration:
     build: ./api
@@ -36,8 +51,28 @@ services:
     command: ["npx", "tsx", "src/db/migrate.ts"]
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
+    networks:
+      - backend-net
     depends_on:
       db: { condition: service_healthy }
+
+  ai:
+    build: ./ai
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   api:
     build: ./api
@@ -47,6 +82,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       REDIS_URL: redis://redis:6379
+      AI_SERVICE_URL: http://ai:8000
       CORS_ORIGIN: ${CORS_ORIGIN:?set CORS_ORIGIN}
       UPLOAD_DIR: /app/.uploads
       RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
@@ -55,9 +91,23 @@ services:
       SESSION_ENVELOPE_ACTIVE_KID: ${SESSION_ENVELOPE_ACTIVE_KID:-v1}
       SESSION_ENVELOPE_KEYS: ${SESSION_ENVELOPE_KEYS:-}
     volumes: [uploads:/app/.uploads]
+    networks:
+      - backend-net
+      - frontend-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+      ai: { condition: service_healthy }
       migration: { condition: service_completed_successfully }
 
   worker:
@@ -67,8 +117,16 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-scheduleiq}
+      AI_SERVICE_URL: http://ai:8000
       UPLOAD_DIR: /app/.uploads
     volumes: [uploads:/app/.uploads]
+    networks:
+      - backend-net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
     depends_on:
       db: { condition: service_healthy }
       migration: { condition: service_completed_successfully }
@@ -77,7 +135,25 @@ services:
     build: ./web
     restart: unless-stopped
     ports: ["80:80"]
+    networks:
+      - frontend-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
     depends_on: [api]
+
+networks:
+  frontend-net:
+    driver: bridge
+  backend-net:
+    internal: true
 
 volumes:
   pgdata:

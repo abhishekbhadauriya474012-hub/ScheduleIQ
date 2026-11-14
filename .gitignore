@@ -3,12 +3,14 @@
 .env.*
 !.env.example
 !.env.production.example
+!.env.staging.example
 
 # deps & builds
 node_modules/
 dist/
 build/
 .venv/
+.vite/
 coverage/
 .uploads/
 

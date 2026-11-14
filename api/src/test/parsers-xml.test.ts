@@ -403,4 +403,80 @@ describe("XML parser — resource limits", () => {
     expect(JSON.stringify(r.issues)).not.toContain("SECRET");
     expect(r.schedule).toBeNull();
   });
+
+  describe("actual date column detection & source-field availability", () => {
+    const xmlWithActivity = (fields: string) =>
+      enc(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<APM xmlns="${NS}">\n` +
+        `  <Project><ObjectId>1001</ObjectId><Id>P</Id><Name>Test</Name></Project>\n` +
+        `  <Activity><ObjectId>2001</ObjectId><Id>A1</Id><Name>Task 1</Name><Status>Not Started</Status>${fields}</Activity>\n` +
+        `</APM>\n`,
+      );
+
+    it("1. Actual-date XML elements absent", () => {
+      const res = parseXml(xmlWithActivity(""));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: false, finishAvailable: false });
+        expect(res.schedule.hasActualDateColumns).toBe(false);
+        expect(res.schedule.activities[0].actualStart).toBeNull();
+        expect(res.schedule.activities[0].actualFinish).toBeNull();
+      }
+    });
+
+    it("2. Actual-date XML elements present but empty", () => {
+      const res = parseXml(xmlWithActivity("<ActualStartDate></ActualStartDate><ActualFinishDate/>"));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: true, finishAvailable: true });
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.activities[0].actualStart).toBeNull();
+        expect(res.schedule.activities[0].actualFinish).toBeNull();
+      }
+    });
+
+    it("3. ActualStartDate present with value", () => {
+      const res = parseXml(xmlWithActivity("<ActualStartDate>2026-03-01T08:00:00</ActualStartDate>"));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: true, finishAvailable: false });
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.activities[0].actualStart).toBe("2026-03-01T08:00:00");
+        expect(res.schedule.activities[0].actualFinish).toBeNull();
+      }
+    });
+
+    it("4. ActualFinishDate present with value", () => {
+      const res = parseXml(xmlWithActivity("<ActualFinishDate>2026-03-10T17:00:00</ActualFinishDate>"));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: false, finishAvailable: true });
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.activities[0].actualStart).toBeNull();
+        expect(res.schedule.activities[0].actualFinish).toBe("2026-03-10T17:00:00");
+      }
+    });
+
+    it("5. Only one actual-date element available (start only, empty)", () => {
+      const res = parseXml(xmlWithActivity("<ActualStartDate/>"));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: true, finishAvailable: false });
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.activities[0].actualStart).toBeNull();
+        expect(res.schedule.activities[0].actualFinish).toBeNull();
+      }
+    });
+
+    it("5b. Only one actual-date element available (finish only, empty)", () => {
+      const res = parseXml(xmlWithActivity("<ActualFinishDate></ActualFinishDate>"));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: false, finishAvailable: true });
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.activities[0].actualStart).toBeNull();
+        expect(res.schedule.activities[0].actualFinish).toBeNull();
+      }
+    });
+  });
 });

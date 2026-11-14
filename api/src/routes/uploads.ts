@@ -185,3 +185,155 @@ uploadRouter.get(
     });
   }),
 );
+
+uploadRouter.get(
+  "/:id/schedule",
+  wrap(async (req, res) => {
+    const upload = await ownedUpload(req);
+    if (!upload) return badReq(res, "upload", "not found", 404);
+    if (upload.status === "parse_failed")
+      return res.status(422).json({ status: upload.status, error_log: upload.error_log });
+    if (upload.status !== "parsed") return res.status(409).json({ status: upload.status });
+
+    const [schedRes, actsRes, relsRes, wbsRes, cpmResult] = await Promise.all([
+      pool.query(
+        `SELECT project_id, project_code, project_name, planned_start, planned_finish, data_date
+         FROM schedules WHERE upload_id=$1`,
+        [upload.id],
+      ),
+      pool.query(
+        `SELECT source_id, code, name, wbs_id, calendar_id, type, status,
+                planned_start, planned_finish, actual_start, actual_finish,
+                duration_hours, pct_value, pct_type, remaining_duration_hours,
+                constraint_type_raw, constraint_date
+         FROM activities WHERE upload_id=$1 ORDER BY source_id`,
+        [upload.id],
+      ),
+      pool.query(
+        `SELECT source_id, predecessor_id, successor_id, type, lag_value, lag_unit
+         FROM relationships WHERE upload_id=$1 ORDER BY source_id`,
+        [upload.id],
+      ),
+      pool.query(
+        `SELECT source_id, parent_id, name, code, is_project_root
+         FROM wbs_nodes WHERE upload_id=$1 ORDER BY source_id`,
+        [upload.id],
+      ),
+      computeUploadCpm(upload.id),
+    ]);
+
+    const schedule = schedRes.rows[0] ?? null;
+
+    const cpmMap = new Map<string, any>();
+    if (cpmResult.activities) {
+      for (const a of cpmResult.activities) {
+        cpmMap.set(a.id, a);
+      }
+    }
+
+    const actInfoMap = new Map<string, { code: string | null; name: string }>();
+    for (const a of actsRes.rows) {
+      actInfoMap.set(a.source_id, { code: a.code, name: a.name });
+    }
+
+    const predsByAct = new Map<string, any[]>();
+    const succsByAct = new Map<string, any[]>();
+    for (const r of relsRes.rows) {
+      const predInfo = actInfoMap.get(r.predecessor_id);
+      const succInfo = actInfoMap.get(r.successor_id);
+
+      if (!predsByAct.has(r.successor_id)) predsByAct.set(r.successor_id, []);
+      predsByAct.get(r.successor_id)!.push({
+        relationship_id: r.source_id,
+        activity_id: r.predecessor_id,
+        code: predInfo?.code ?? null,
+        name: predInfo?.name ?? r.predecessor_id,
+        type: r.type,
+        lag_value: r.lag_value,
+        lag_unit: r.lag_unit,
+      });
+
+      if (!succsByAct.has(r.predecessor_id)) succsByAct.set(r.predecessor_id, []);
+      succsByAct.get(r.predecessor_id)!.push({
+        relationship_id: r.source_id,
+        activity_id: r.successor_id,
+        code: succInfo?.code ?? null,
+        name: succInfo?.name ?? r.successor_id,
+        type: r.type,
+        lag_value: r.lag_value,
+        lag_unit: r.lag_unit,
+      });
+    }
+
+    let criticalCount = 0;
+    const activities = actsRes.rows.map((row) => {
+      const cpm = cpmMap.get(row.source_id);
+      const isCritical = cpm ? !!cpm.isCritical : false;
+      if (isCritical) criticalCount++;
+
+      return {
+        id: row.source_id,
+        code: row.code,
+        name: row.name,
+        wbs_id: row.wbs_id,
+        calendar_id: row.calendar_id,
+        type: row.type,
+        status: row.status,
+        planned_start: row.planned_start,
+        planned_finish: row.planned_finish,
+        actual_start: row.actual_start,
+        actual_finish: row.actual_finish,
+        duration_hours: row.duration_hours,
+        pct_value: row.pct_value,
+        pct_type: row.pct_type,
+        remaining_duration_hours: row.remaining_duration_hours,
+        constraint_type_raw: row.constraint_type_raw,
+        constraint_date: row.constraint_date,
+        early_start_hours: cpm?.earlyStart ?? null,
+        early_finish_hours: cpm?.earlyFinish ?? null,
+        late_start_hours: cpm?.lateStart ?? null,
+        late_finish_hours: cpm?.lateFinish ?? null,
+        total_float_hours: cpm?.totalFloat ?? null,
+        free_float_hours: cpm?.freeFloat ?? null,
+        is_critical: isCritical,
+        predecessors: predsByAct.get(row.source_id) ?? [],
+        successors: succsByAct.get(row.source_id) ?? [],
+      };
+    });
+
+    res.json({
+      upload_id: upload.id,
+      filename: upload.filename,
+      status: upload.status,
+      project_id: schedule?.project_id ?? null,
+      project_code: schedule?.project_code ?? null,
+      project_name: schedule?.project_name ?? null,
+      planned_start: schedule?.planned_start ?? null,
+      planned_finish: schedule?.planned_finish ?? null,
+      data_date: schedule?.data_date ?? null,
+      cpm: {
+        ok: cpmResult.ok,
+        project_finish_hours: cpmResult.projectFinish,
+        critical_activities_count: criticalCount,
+        total_activities_count: activities.length,
+        issues: cpmResult.issues,
+      },
+      activities,
+      relationships: relsRes.rows.map((r) => ({
+        id: r.source_id,
+        predecessor_id: r.predecessor_id,
+        successor_id: r.successor_id,
+        type: r.type,
+        lag_value: r.lag_value,
+        lag_unit: r.lag_unit,
+      })),
+      wbs_nodes: wbsRes.rows.map((w) => ({
+        id: w.source_id,
+        parent_id: w.parent_id,
+        name: w.name,
+        code: w.code,
+        is_project_root: w.is_project_root,
+      })),
+    });
+  }),
+);

@@ -184,7 +184,8 @@ class Parser {
       const next = this.peek();
       if (next?.type === "lparen") {
         this.next(); // consume (
-        if (!FUNCTIONS[t.text]) this.err("unknown_function", `unknown function '${t.text}'`, t.pos);
+        const fnName = t.text.toUpperCase();
+        if (!FUNCTIONS[fnName]) this.err("unknown_function", `unknown function '${t.text}'`, t.pos);
         const args: Node[] = [];
         if (this.peek()?.type !== "rparen") {
           for (;;) {
@@ -195,11 +196,11 @@ class Parser {
             this.err("invalid_syntax", "expected ',' or ')' in argument list", sep?.pos);
           }
         } else this.next(); // consume )
-        const [min, max] = FUNCTIONS[t.text].arity;
+        const [min, max] = FUNCTIONS[fnName].arity;
         if (args.length < min || args.length > max) {
-          this.err("invalid_arity", `${t.text} expects ${min === max ? min : `${min}-${max}`} argument(s), got ${args.length}`, t.pos);
+          this.err("invalid_arity", `${fnName} expects ${min === max ? min : `${min}-${max}`} argument(s), got ${args.length}`, t.pos);
         }
-        return { kind: "call", name: t.text, args };
+        return { kind: "call", name: fnName, args };
       }
       if (!this.allowedVariables.has(t.text)) {
         this.err("unknown_variable", `unknown variable '${t.text}' — only registered variables are allowed`, t.pos);

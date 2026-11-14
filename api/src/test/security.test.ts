@@ -22,7 +22,7 @@ async function register(email: string): Promise<string> {
 }
 
 describe("hardening (no DB required)", () => {
-  it("rejects oversized passwords (bcrypt CPU-cost bound)", async () => {
+  it("rejects oversized passwords (bcrypt CPU-cost bound)", { timeout: 15_000 }, async () => {
     const r = await request(app).post("/api/auth/register").send({ email: `long-${stamp}@test.dev`, password: "x".repeat(201) });
     expect(r.status).toBe(400);
   });

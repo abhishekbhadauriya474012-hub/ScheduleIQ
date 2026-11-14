@@ -450,6 +450,15 @@ export function parseXml(input: Uint8Array, opts: XmlParseOptions = {}): ParseRe
   }
   if (issues.some((x) => x.severity === "error")) return { ok: false, schedule: null, issues };
 
+  const activityElements = childrenOf("Activity");
+  const startAvailable = activityElements.some((el) => "ActualStartDate" in el);
+  const finishAvailable = activityElements.some((el) => "ActualFinishDate" in el);
+  const actualDateColumns = {
+    startAvailable,
+    finishAvailable,
+  };
+  const hasActualDateColumns = startAvailable || finishAvailable;
+
   /* ---------- assemble (deterministic: fixed field order + stable sort) ---------- */
   const schedule: Schedule = {
     source: "xml",
@@ -473,6 +482,8 @@ export function parseXml(input: Uint8Array, opts: XmlParseOptions = {}): ParseRe
     activities: activities.sort(bySourceId),
     relationships: relationships.sort(bySourceId),
     issues,
+    hasActualDateColumns,
+    actualDateColumns,
   };
   return { ok: true, schedule, issues };
 }

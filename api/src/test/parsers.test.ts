@@ -350,4 +350,143 @@ describe("XER parser — inline edge cases", () => {
       expect(r.schedule.issues.some((i) => i.severity === "warning" && i.code === "unsupported_value" && i.message.includes("plan_start_date"))).toBe(true);
     }
   });
+
+  describe("Phase 13 P6 XER Compatibility: actual date columns (act_start_date / act_end_date)", () => {
+    const baseP6 =
+      "ERMHDR\t19.12\t2026-01-01\tProject\tf\tScheduleIQ\tSyntheticFixture\t19.12\tUSD\tEnglish\n" +
+      "\t%T\tPROJECT\n\t%F\tproj_id\tproj_short_name\n\t%R\t1001\tSYN\n\t%E\n" +
+      "\t%T\tPROJWBS\n\t%F\twbs_id\tproj_node_flag\n\t%R\t2001\tY\n\t%E\n";
+
+    it("parses standard Primavera P6 columns act_start_date and act_end_date", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_start_date\tact_end_date\n` +
+        `\t%R\t3001\tActivity 1\t2026-01-10 08:00\t2026-01-20 17:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBe("2026-01-10T08:00:00");
+        expect(act.actualFinish).toBe("2026-01-20T17:00:00");
+      }
+    });
+
+    it("parses legacy synthetic fixture columns actual_start_date and actual_end_date", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tactual_start_date\tactual_end_date\n` +
+        `\t%R\t3001\tActivity 1\t2026-02-01 08:00\t2026-02-15 17:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBe("2026-02-01T08:00:00");
+        expect(act.actualFinish).toBe("2026-02-15T17:00:00");
+      }
+    });
+
+    it("prefers standard P6 act_start_date / act_end_date over legacy columns when both present", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_start_date\tact_end_date\tactual_start_date\tactual_end_date\n` +
+        `\t%R\t3001\tActivity 1\t2026-03-01 08:00\t2026-03-10 17:00\t2026-04-01 08:00\t2026-04-10 17:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBe("2026-03-01T08:00:00");
+        expect(act.actualFinish).toBe("2026-03-10T17:00:00");
+      }
+    });
+
+    it("falls back to legacy actual_start_date when act_start_date is empty string", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_start_date\tact_end_date\tactual_start_date\tactual_end_date\n` +
+        `\t%R\t3001\tActivity 1\t\t\t2026-05-01 08:00\t2026-05-10 17:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBe("2026-05-01T08:00:00");
+        expect(act.actualFinish).toBe("2026-05-10T17:00:00");
+      }
+    });
+
+    it("returns null and flags hasActualDateColumns=false when actual date columns are absent or empty", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\n` +
+        `\t%R\t3001\tActivity 1\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(false);
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: false, finishAvailable: false });
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBeNull();
+        expect(act.actualFinish).toBeNull();
+      }
+    });
+
+    it("tracks start column only available when XER TASK table declares only act_start_date", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_start_date\n` +
+        `\t%R\t3001\tActivity 1\t2026-04-01 08:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: true, finishAvailable: false });
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBe("2026-04-01T08:00:00");
+        expect(act.actualFinish).toBeNull();
+      }
+    });
+
+    it("tracks finish column only available when XER TASK table declares only act_end_date", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_end_date\n` +
+        `\t%R\t3001\tActivity 1\t2026-04-10 17:00\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: false, finishAvailable: true });
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBeNull();
+        expect(act.actualFinish).toBe("2026-04-10T17:00:00");
+      }
+    });
+
+    it("detects columns available even when row values are completely blank", () => {
+      const file =
+        `${baseP6}\t%T\tTASK\n` +
+        `\t%F\ttask_id\ttask_name\tact_start_date\tact_end_date\n` +
+        `\t%R\t3001\tActivity 1\t\t\n` +
+        `\t%E\n`;
+      const res = parseXer(enc(file));
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.schedule.hasActualDateColumns).toBe(true);
+        expect(res.schedule.actualDateColumns).toEqual({ startAvailable: true, finishAvailable: true });
+        const act = res.schedule.activities[0];
+        expect(act.actualStart).toBeNull();
+        expect(act.actualFinish).toBeNull();
+      }
+    });
+  });
 });

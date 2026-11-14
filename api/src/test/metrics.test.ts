@@ -261,4 +261,38 @@ suite("configured formula metrics integration in uploads API", () => {
     expect(rB.status).toBe(200);
     expect(rB.body.metrics).toBeNull();
   });
+
+  it("serves schedule viewer data with backend CPM, float, predecessors and successors", async () => {
+    const r = await request(app).get(`/api/uploads/${uploadId}/schedule`).set(auth(token));
+    expect(r.status).toBe(200);
+    expect(r.body.upload_id).toBe(uploadId);
+    expect(r.body.status).toBe("parsed");
+    expect(r.body.cpm).toBeDefined();
+    expect(r.body.cpm.ok).toBe(true);
+    expect(r.body.cpm.total_activities_count).toBeGreaterThan(0);
+    expect(typeof r.body.cpm.critical_activities_count).toBe("number");
+    expect(Array.isArray(r.body.activities)).toBe(true);
+    expect(r.body.activities.length).toBe(r.body.cpm.total_activities_count);
+
+    // Verify activity structure and backend CPM calculations
+    const act = r.body.activities[0];
+    expect(act).toHaveProperty("id");
+    expect(act).toHaveProperty("name");
+    expect(act).toHaveProperty("is_critical");
+    expect(act).toHaveProperty("total_float_hours");
+    expect(act).toHaveProperty("free_float_hours");
+    expect(act).toHaveProperty("early_start_hours");
+    expect(act).toHaveProperty("early_finish_hours");
+    expect(Array.isArray(act.predecessors)).toBe(true);
+    expect(Array.isArray(act.successors)).toBe(true);
+
+    // Verify relationship and wbs arrays
+    expect(Array.isArray(r.body.relationships)).toBe(true);
+    expect(Array.isArray(r.body.wbs_nodes)).toBe(true);
+
+    // Verify cross-tenant isolation (tenantB cannot read upload's schedule)
+    const tenantBToken = await user();
+    const forbidden = await request(app).get(`/api/uploads/${uploadId}/schedule`).set(auth(tenantBToken));
+    expect(forbidden.status).toBe(404);
+  });
 });

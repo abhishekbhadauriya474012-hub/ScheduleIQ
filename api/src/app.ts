@@ -10,6 +10,12 @@ import { companiesRouter } from "./routes/companies";
 import { platformRouter } from "./routes/platform";
 import { projectsRouter } from "./routes/projects";
 import { projectUploadsRouter, uploadRouter } from "./routes/uploads";
+import { projectBaselinesRouter, baselinesRouter } from "./routes/baselines";
+import { projectAnalyticsRouter } from "./routes/analytics";
+import { simulationRouter } from "./routes/simulation";
+import { reportsRouter } from "./routes/reports";
+import { portfolioRouter } from "./routes/portfolio";
+import { lookaheadRouter } from "./routes/lookahead";
 import { ensureUploadDir } from "./lib/storage";
 import { log } from "./lib/logger";
 import { cookieParser } from "./middleware/cookies";
@@ -52,7 +58,8 @@ export function createServer() {
   app.use(cookieParser);
   app.use(csrfProtection);
   app.use(cors({ origin: process.env.CORS_ORIGIN ?? "http://localhost:5173", credentials: true }));
-  app.use(express.json());
+  app.use(express.json({ limit: "10mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
   // Phase 8 correlation id: echo the caller's or mint one; every log line and
   // the x-request-id response header carry it for cross-service tracing.
@@ -92,6 +99,13 @@ export function createServer() {
   app.use("/api/auth", authRouter);
   app.use("/api/projects", projectsRouter);
   app.use("/api/projects", projectUploadsRouter);
+  app.use("/api/projects", projectBaselinesRouter);
+  app.use("/api/projects", projectAnalyticsRouter);
+  app.use("/api/projects", simulationRouter);
+  app.use("/api/projects", reportsRouter);
+  app.use("/api/projects", lookaheadRouter);
+  app.use("/api/portfolio", portfolioRouter);
+  app.use("/api/baselines", baselinesRouter);
   app.use("/api/uploads", uploadRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/companies", companiesRouter);

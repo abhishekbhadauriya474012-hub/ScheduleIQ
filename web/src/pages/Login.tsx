@@ -17,6 +17,10 @@ export function Login() {
   const from = (location.state as { from?: string } | null)?.from ?? "/projects";
   const sessionExpired = expired || (location.state as { expired?: boolean } | null)?.expired;
 
+  const currentPort = typeof window !== "undefined" ? window.location.port : "";
+  const isStaging = currentPort === "8082";
+  const isDev = currentPort === "5173";
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -40,7 +44,19 @@ export function Login() {
   return (
     <main className="page page-narrow">
       <section className="card">
-        <h1>Sign in</h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+          <h1 style={{ margin: 0 }}>Sign in</h1>
+          {isStaging && (
+            <span style={{ fontSize: "11px", fontWeight: 600, padding: "2px 8px", borderRadius: "4px", background: "rgba(245, 158, 11, 0.15)", color: "#FBBF24", border: "1px solid rgba(245, 158, 11, 0.3)" }}>
+              Staging (:8082)
+            </span>
+          )}
+          {isDev && (
+            <span style={{ fontSize: "11px", fontWeight: 600, padding: "2px 8px", borderRadius: "4px", background: "rgba(37, 99, 235, 0.15)", color: "#60A5FA", border: "1px solid rgba(37, 99, 235, 0.3)" }}>
+              Development (:5173)
+            </span>
+          )}
+        </div>
         {sessionExpired && !message && (
           <div className="state state-warn" role="status">
             <p>Your session expired. Please sign in again.</p>

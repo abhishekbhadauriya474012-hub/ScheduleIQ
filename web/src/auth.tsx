@@ -16,6 +16,7 @@ type AuthStatus = "checking" | "auth" | "anon";
 
 type AuthApi = {
   status: AuthStatus;
+  companiesLoaded: boolean;
   userId: string | null;
   /** DB-backed platform role: gates /platform (backend re-checks every call). */
   role: string | null;
@@ -25,7 +26,7 @@ type AuthApi = {
   companyId: string | null;
   companyRole: string | null;
   setActiveCompany(id: string): void;
-  refreshCompanies(): Promise<void>;
+  refreshCompanies(): Promise<CompanyMembership[]>;
   /** true after a valid session hit a 401 (shown once on the login page). */
   expired: boolean;
   login(email: string, password: string): Promise<void>;
@@ -37,6 +38,7 @@ const AuthCtx = createContext<AuthApi>(null!);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("checking");
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [companies, setCompanies] = useState<CompanyMembership[]>([]);
@@ -45,13 +47,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const companyRole = companies.find((c) => c.id === companyId)?.role ?? null;
 
-  const refreshCompanies = useCallback(async () => {
+  const refreshCompanies = useCallback(async (): Promise<CompanyMembership[]> => {
     const list = await listCompanies().catch(() => [] as CompanyMembership[]);
     setCompanies(list);
+    setCompaniesLoaded(true);
     const stored = getActiveCompanyId();
     const active = list.find((c) => c.id === stored) ?? list[0];
-    setCompanyId(active?.id ?? null);
-    putActiveCompanyId(active?.id ?? null);
+    const newActiveId = active?.id ?? null;
+    setCompanyId(newActiveId);
+    putActiveCompanyId(newActiveId);
+    return list;
   }, []);
 
   const setActiveCompany = useCallback(
@@ -72,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole(null);
     setCompanies([]);
     setCompanyId(null);
+    setCompaniesLoaded(false);
     setStatus("anon");
   }, []);
 
@@ -93,43 +99,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(async (w) => {
         setUserId(w.userId);
         setRole(w.role ?? "user");
-        setStatus("auth");
         await refreshCompanies();
+        setStatus("auth");
       })
       .catch(() => {
+        putActiveCompanyId(null);
+        setCompaniesLoaded(true);
         setStatus("anon");
       });
-  }, []);
-
-  const finish = useCallback((id: string, r: string) => {
-    setUserId(id);
-    setRole(r);
-    setExpired(false);
-    setStatus("auth");
-  }, []);
+  }, [refreshCompanies]);
 
   const login = useCallback(
     async (email: string, password: string) => {
-      await apiLogin(email, password); // session now lives in HttpOnly cookies
+      const cleanEmail = email.trim();
+      await apiLogin(cleanEmail, password); // session now lives in HttpOnly cookies
       const w = await whoami();
-      finish(w.userId, w.role ?? "user");
+      setUserId(w.userId);
+      setRole(w.role ?? "user");
       await refreshCompanies();
+      setExpired(false);
+      setStatus("auth");
     },
-    [finish, refreshCompanies],
+    [refreshCompanies],
   );
 
   const register = useCallback(
     async (email: string, password: string) => {
-      await apiRegister(email, password);
+      const cleanEmail = email.trim();
+      await apiRegister(cleanEmail, password);
       // auto-login: register then sign in with the same credentials
-      await login(email, password);
+      await login(cleanEmail, password);
     },
     [login],
   );
 
   return (
     <AuthCtx.Provider
-      value={{ status, userId, role, companies, companyId, companyRole, setActiveCompany, refreshCompanies, expired, login, register, logout }}
+      value={{
+        status,
+        companiesLoaded,
+        userId,
+        role,
+        companies,
+        companyId,
+        companyRole,
+        setActiveCompany,
+        refreshCompanies,
+        expired,
+        login,
+        register,
+        logout,
+      }}
     >
       {children}
     </AuthCtx.Provider>

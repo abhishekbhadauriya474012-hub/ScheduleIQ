@@ -27,7 +27,7 @@ function clientIp(req: Request): string {
 }
 
 export function rateLimitKey(req: Request): string {
-  const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase() : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   return `${clientIp(req)}|${email}`;
 }
 

@@ -8,11 +8,21 @@ import type { Request, Response } from "express";
 const authRateLimit = createAuthRateLimit();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeEmail(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw.trim().toLowerCase();
+}
+
 function validBody(body: unknown): body is { email: string; password: string } {
   const b = (body ?? {}) as { email?: string; password?: string };
+  const email = normalizeEmail(b.email);
   // max length bounds bcrypt CPU cost; min 8 is the account policy
-  return EMAIL_RE.test(b.email ?? "") && typeof b.password === "string" && b.password.length >= 8 && b.password.length <= 200;
+  return EMAIL_RE.test(email) && typeof b.password === "string" && b.password.length >= 8 && b.password.length <= 200;
 }
+
+// Constant-cost dummy hash to prevent account enumeration via timing side-channel
+const DUMMY_HASH = "$2a$12$e8I5Gy.HwF2G2q0qI0Zq5e7Y5q3W2y1Z0qI0Zq5e7Y5q3W2y1Z0qI";
 
 export const authRouter = Router();
 
@@ -20,12 +30,13 @@ authRouter.post("/register", authRateLimit, async (req, res) => {
   if (!validBody(req.body)) {
     return res.status(400).json({ errors: [{ field: "body", message: "valid email and password (min 8 chars) required" }] });
   }
-  const { email, password } = req.body;
+  const email = normalizeEmail(req.body.email);
+  const { password } = req.body;
   try {
     const hash = await bcrypt.hash(password, 12);
     const { rows } = await pool.query(
       `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at`,
-      [email.toLowerCase(), hash],
+      [email, hash],
     );
     res.status(201).json(rows[0]);
   } catch (e: any) {
@@ -35,17 +46,23 @@ authRouter.post("/register", authRateLimit, async (req, res) => {
 });
 
 // Phase 8: no token in the response body — session lives in HttpOnly cookies
-// only (never exposed to frontend JS).
+// only (never exposed to frontend JS). Constant-time evaluation on both hit and miss.
 authRouter.post("/login", authRateLimit, async (req, res) => {
   if (!validBody(req.body)) {
     return res.status(400).json({ errors: [{ field: "body", message: "valid email and password required" }] });
   }
-  const { rows } = await pool.query(`SELECT id, password_hash, role FROM users WHERE email = $1`, [req.body.email.toLowerCase()]);
+  const email = normalizeEmail(req.body.email);
+  const { rows } = await pool.query(`SELECT id, password_hash, role FROM users WHERE email = $1`, [email]);
   const user = rows[0];
-  if (!user || !(await bcrypt.compare(req.body.password, user.password_hash))) {
+  if (!user) {
+    await bcrypt.compare(req.body.password, DUMMY_HASH);
     return res.status(401).json({ errors: [{ field: "credentials", message: "invalid email or password" }] });
   }
-  await issueSession(res, user.id, req.socket.remoteAddress ?? null);
+  if (!(await bcrypt.compare(req.body.password, user.password_hash))) {
+    return res.status(401).json({ errors: [{ field: "credentials", message: "invalid email or password" }] });
+  }
+  const clientIp = req.ip ?? req.socket.remoteAddress ?? null;
+  await issueSession(res, user.id, clientIp);
   res.json({ userId: user.id, role: user.role ?? "user" });
 });
 
