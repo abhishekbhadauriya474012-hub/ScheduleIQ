@@ -168,6 +168,7 @@ jobs:
           POSTGRES_USER: ci_user
           POSTGRES_PASSWORD: ci_password_placeholder
           JWT_SECRET: ci_jwt_secret_placeholder_must_be_32_chars
+          CORS_ORIGIN: https://app.scheduleiq.internal
         run: docker compose -f docker-compose.prod.yml config
       - name: Validate Docker Compose staging topology
         env:
